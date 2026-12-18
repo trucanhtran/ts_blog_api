@@ -1,212 +1,174 @@
 # API Structure Guide
 
 Cấu trúc API chuẩn cho ứng dụng Rails. Bạn có thể sao chép mô hình này cho các resource khác.
+Danh sách endpoint và format request/response đầy đủ: [API_SETUP_EXAMPLE.md](API_SETUP_EXAMPLE.md).
 
 ## Folder Structure
 
 ```
 app/
 ├── controllers/
-│   └── api/
-│       ├── base_controller.rb       # Base class for all API controllers
-│       └── v1/
-│           └── posts_controller.rb  # Example: Posts API
-├── serializers/
-│   └── post_serializer.rb           # Response formatter for Post
-└── services/
-    └── posts/
-        └── create_service.rb        # Business logic service
+│   ├── api/
+│   │   ├── base_controller.rb          # Base class cho mọi API controller
+│   │   └── v1/
+│   │       ├── registrations_controller.rb  # POST /auth/sign_up
+│   │       ├── sessions_controller.rb       # POST /auth/sign_in, DELETE /auth/sign_out
+│   │       ├── me_controller.rb             # GET /me
+│   │       ├── posts_controller.rb          # Notes
+│   │       └── comments_controller.rb       # Comments (lồng trong posts)
+│   └── concerns/
+│       ├── authentication.rb           # Bearer token, Current.user
+│       └── cursor_pagination.rb        # Phân trang bằng cursor
+├── models/
+│   ├── current.rb                      # Current.session / Current.user cho mỗi request
+│   ├── session.rb                      # Token đăng nhập (chỉ lưu SHA-256 digest)
+│   └── user.rb, post.rb, comment.rb, reaction.rb
+└── serializers/
+    ├── user_serializer.rb              # Hồ sơ công khai
+    ├── current_user_serializer.rb      # Thêm email, chỉ cho chính chủ
+    ├── post_serializer.rb
+    └── comment_serializer.rb
 ```
 
 ## Các file trong cấu trúc
 
 ### 1. BaseController (`app/controllers/api/base_controller.rb`)
 
-- Chứa logic chung cho tất cả API controllers
-- Error handling
-- JSON response formatting
-- Pagination helper
-- Token authentication (ready to use)
+- Error handling: 400 / 404 / 500 (500 chỉ trả `"Internal server error"`, chi tiết nằm trong log)
+- `json_response`, `serialize`, `render_errors` (422), `render_forbidden` (403)
+- Include `Authentication` và `CursorPagination`
 
-### 2. Resource Controllers (`app/controllers/api/v1/posts_controller.rb`)
+### 2. Authentication (`app/controllers/concerns/authentication.rb`)
 
-Ví dụ cho Posts resource:
+- Mặc định **mọi action đều cần đăng nhập** (`Authorization: Bearer <token>`)
+- Mở cho khách: `allow_unauthenticated_access only: %i[index show]`
+- Action công khai vẫn nhận ra user nếu có token hợp lệ (`current_user` có thể là `nil`)
+- Quyền sở hữu kiểm tra trong model: `post.editable_by?(current_user)`, `post.removable_by?(current_user)`
 
-- `index` - List all (with pagination)
-- `show` - Get one
-- `create` - Create new
-- `update` - Update existing
-- `destroy` - Delete
-
-**Sao chép mô hình này cho resource khác:**
+### 3. CursorPagination (`app/controllers/concerns/cursor_pagination.rb`)
 
 ```ruby
-# app/controllers/api/v1/comments_controller.rb
-module Api
-  module V1
-    class CommentsController < ::Api::BaseController
-      # Tương tự như PostsController
+posts, meta = cursor_paginate(Post.published.includes(:user))           # mới nhất trước
+comments, meta = cursor_paginate(@post.comments, direction: :asc)         # cũ nhất trước
+json_response({ data: serialize(posts, each_serializer: PostSerializer), meta: meta })
+```
+
+- `per_page` mặc định 20, giới hạn 1–100
+- `meta.next_cursor` là chuỗi mờ (opaque); `null` khi hết dữ liệu
+- Không dùng `offset` / `page`: feed không bị trùng hay sót bài khi có bài mới
+
+### 4. Serializers (`app/serializers/`)
+
+- Format dữ liệu response, ngăn lộ field nhạy cảm (`password_digest`, `admin`, email của người khác)
+- Tác giả được nhúng dưới key `author` bằng `UserSerializer`
+
+## Setup Routes
+
+```ruby
+namespace :api do
+  namespace :v1 do
+    scope :auth do
+      post "sign_up", to: "registrations#create"
+      post "sign_in", to: "sessions#create"
+      delete "sign_out", to: "sessions#destroy"
+    end
+
+    get "me", to: "me#show"
+
+    resources :posts do
+      resources :comments, shallow: true
     end
   end
 end
 ```
 
-### 3. Serializers (`app/serializers/post_serializer.rb`)
+## Quick Examples
 
-- Format dữ liệu response
-- Thêm computed attributes (summary, word_count, etc.)
-- Ngăn expose sensitive fields
-
-**Tạo serializer khác:**
-
-```ruby
-class CommentSerializer < ActiveModel::Serializer
-  attributes :id, :content, :created_at
-  belongs_to :post
-  belongs_to :user
-end
-```
-
-### 4. Services (`app/services/posts/create_service.rb`)
-
-- Organize complex business logic
-- Reusable từ controllers, jobs, etc.
-
-**Usage:**
-
-```ruby
-result = Posts::CreateService.call(title: "...", content: "...", published: true)
-# => { success: true, data: post } or { success: false, errors: [...] }
-```
-
-## Setup Routes
-
-Thêm vào `config/routes.rb`:
-
-```ruby
-namespace :api do
-  namespace :v1 do
-    resources :posts
-    resources :comments
-    resources :users
-  end
-end
-```
-
-## API Endpoints Example
-
-Xem chi tiết trong [API_SETUP_EXAMPLE.md](../API_SETUP_EXAMPLE.md)
-
-### Quick Examples:
-
-**List posts (with pagination):**
+**Đăng nhập và lấy token:**
 
 ```bash
-curl http://localhost:3000/api/v1/posts?page=1&per_page=20
+curl -X POST http://localhost:3000/api/v1/auth/sign_in \
+  -H "Content-Type: application/json" \
+  -d '{"email": "linh@example.com", "password": "password123"}'
 ```
 
-**Get single post:**
+**Feed (trang đầu, rồi trang tiếp theo):**
 
 ```bash
-curl http://localhost:3000/api/v1/posts/1
+curl "http://localhost:3000/api/v1/posts?per_page=20"
 ```
 
-**Create post:**
+```bash
+curl "http://localhost:3000/api/v1/posts?per_page=20&cursor=eyJpZCI6NX0"
+```
+
+**Tạo note:**
 
 ```bash
 curl -X POST http://localhost:3000/api/v1/posts \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"post": {"title": "...", "content": "...", "published": true}}'
 ```
 
-**Update post:**
+**Bình luận:**
 
 ```bash
-curl -X PATCH http://localhost:3000/api/v1/posts/1 \
+curl -X POST http://localhost:3000/api/v1/posts/1/comments \
   -H "Content-Type: application/json" \
-  -d '{"post": {"title": "Updated"}}'
-```
-
-**Delete post:**
-
-```bash
-curl -X DELETE http://localhost:3000/api/v1/posts/1
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"comment": {"content": "Hay quá!"}}'
 ```
 
 ## Response Format
 
-Tất cả responses theo format:
-
-**Success (200/201):**
-
-```json
-{
-  "id": 1,
-  "title": "...",
-  "content": "...",
-  "summary": "...",
-  "word_count": 42,
-  "created_at": "2026-03-01T...",
-  "updated_at": "2026-03-01T..."
-}
-```
-
-**List (with pagination):**
+**List:**
 
 ```json
 {
   "data": [...],
-  "meta": {
-    "page": 1,
-    "per_page": 20,
-    "total": 100
-  }
+  "meta": { "next_cursor": "eyJpZCI6NX0", "per_page": 20 }
 }
 ```
 
 **Error (4xx/5xx):**
 
 ```json
-{
-  "error": "Resource not found"
-}
+{ "error": "Resource not found" }
 ```
 
-hoặc:
+hoặc (422):
 
 ```json
-{
-  "errors": ["Title can't be blank", "Content is too short"]
-}
+{ "errors": ["Title can't be blank"] }
 ```
 
 ## Điều gì cần làm khi thêm resource mới
 
-1. **Tạo Model** (nếu chưa có)
+1. **Tạo Model + migration**
 
    ```bash
-   docker compose run --rm web bin/rails g model Comment post:references content:text
+   docker compose run --rm web bin/rails g model Collection user:references name:string
    docker compose run --rm web bin/rails db:migrate
    ```
 
-2. **Tạo Serializer** (`app/serializers/comment_serializer.rb`)
+2. **Tạo Serializer** (`app/serializers/collection_serializer.rb`)
 
-3. **Tạo Controller** (`app/controllers/api/v1/comments_controller.rb`)
-   - Copy từ PostsController, thay đổi model name
+3. **Tạo Controller** (`app/controllers/api/v1/collections_controller.rb`)
+   - Kế thừa `Api::BaseController`
+   - `allow_unauthenticated_access` cho action công khai (nếu có)
+   - List dùng `cursor_paginate`
+   - Update/destroy kiểm tra quyền sở hữu, trả `render_forbidden` nếu không phải chủ
 
-4. **Tạo Service** (nếu có business logic)
+4. **Thêm routes** trong `config/routes.rb`
 
-5. **Thêm routes** trong `config/routes.rb`
+5. **Viết test** trong `test/integration/api/v1/` (request) và `test/models/`
+   - Đăng nhập trong test: `token = sign_in_as(users(:linh))`, rồi `headers: auth_headers(token)`
 
-   ```ruby
-   resources :comments
-   ```
+6. **Chạy CI local rồi commit:**
 
-6. **Run linter & commit:**
    ```bash
-   docker compose run --rm web bundle exec rubocop -A
-   git add .
-   git commit -m "feat: add comments API"
+   docker compose run --rm web bin/ci
    ```
 
 ---
@@ -214,6 +176,6 @@ hoặc:
 **Notes:**
 
 - Luôn inherit từ `Api::BaseController`
+- Không bao giờ nhận `user_id` từ params: tác giả luôn là `current_user`
 - Serialize responses với Serializer
-- Move complex logic vào Services
-- Công thức lặp lại (repetition) là OK - dễ customize cho từng resource
+- Không trả `exception.message` cho client
