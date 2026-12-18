@@ -1,0 +1,18 @@
+linh:
+  username: linh.an
+  name: Linh An
+  email: linh@example.com
+  password_digest: <%= BCrypt::Password.create("password123", cost: BCrypt::Engine::MIN_COST) %>
+
+minh:
+  username: minh_tran
+  name: Minh Tran
+  email: minh@example.com
+  password_digest: <%= BCrypt::Password.create("password123", cost: BCrypt::Engine::MIN_COST) %>
+
+admin:
+  username: ts_admin
+  name: TS Admin
+  email: admin@example.com
+  admin: true
+  password_digest: <%= BCrypt::Password.create("password123", cost: BCrypt::Engine::MIN_COST) %>

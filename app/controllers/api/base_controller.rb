@@ -1,10 +1,18 @@
 module Api
   class BaseController < ApplicationController
     include ActionController::HttpAuthentication::Token::ControllerMethods
+    include Authentication
+    include CursorPagination
 
     before_action :api_request_format
+
+    # Handlers are matched from the bottom up, so the catch-all comes first.
     rescue_from StandardError, with: :handle_error
     rescue_from ActiveRecord::RecordNotFound, with: :handle_not_found
+    rescue_from ActionController::ParameterMissing, with: :handle_bad_request
+    rescue_from CursorPagination::InvalidCursor do
+      json_response({ error: "Invalid cursor" }, :bad_request)
+    end
 
     protected
 
@@ -16,27 +24,35 @@ module Api
       render json: data, status: status
     end
 
+    # Serialize up front and render plain JSON, so nested payloads
+    # ({ token:, user: }, { data:, meta: }) and single records render the same way.
+    def serialize(resource, **options)
+      ActiveModelSerializers::SerializableResource.new(resource, **options).as_json
+    end
+
+    def render_errors(record)
+      json_response({ errors: record.errors.full_messages }, :unprocessable_content)
+    end
+
+    def render_forbidden
+      json_response({ error: "Forbidden" }, :forbidden)
+    end
+
     def handle_error(exception)
+      Rails.error.report(exception, handled: true)
       Rails.logger.error("API Error: #{exception.class} - #{exception.message}")
-      json_response({ error: exception.message }, :internal_server_error)
+
+      # Never leak internals (SQL, file paths, secrets) outside development.
+      message = Rails.env.development? ? exception.message : "Internal server error"
+      json_response({ error: message }, :internal_server_error)
     end
 
     def handle_not_found
       json_response({ error: "Resource not found" }, :not_found)
     end
 
-    def paginate(collection, per_page = 20)
-      page = params[:page].to_i.positive? ? params[:page].to_i : 1
-      offset = (page - 1) * per_page
-
-      {
-        data: collection.offset(offset).limit(per_page),
-        meta: {
-          page: page,
-          per_page: per_page,
-          total: collection.count
-        }
-      }
+    def handle_bad_request(exception)
+      json_response({ error: exception.message }, :bad_request)
     end
   end
 end
