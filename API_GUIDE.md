@@ -14,7 +14,10 @@ app/
 │   │       ├── registrations_controller.rb  # POST /auth/sign_up
 │   │       ├── sessions_controller.rb       # POST /auth/sign_in, DELETE /auth/sign_out
 │   │       ├── me_controller.rb             # GET /me
-│   │       ├── posts_controller.rb          # Notes
+│   │       ├── posts_controller.rb          # Notes (lọc theo ?topic=)
+│   │       ├── likes_controller.rb          # POST/DELETE /posts/:id/like
+│   │       ├── uploads_controller.rb        # POST /uploads (ảnh)
+│   │       ├── topics_controller.rb         # GET /topics
 │   │       └── comments_controller.rb       # Comments (lồng trong posts)
 │   └── concerns/
 │       ├── authentication.rb           # Bearer token, Current.user
@@ -22,11 +25,15 @@ app/
 ├── models/
 │   ├── current.rb                      # Current.session / Current.user cho mỗi request
 │   ├── session.rb                      # Token đăng nhập (chỉ lưu SHA-256 digest)
+│   ├── upload.rb                       # Kiểm tra & lưu ảnh upload, upload id riêng
+│   ├── topic.rb                        # Chủ đề (seed sẵn)
 │   └── user.rb, post.rb, comment.rb, reaction.rb
 └── serializers/
     ├── user_serializer.rb              # Hồ sơ công khai
     ├── current_user_serializer.rb      # Thêm email, chỉ cho chính chủ
-    ├── post_serializer.rb
+    ├── post_serializer.rb              # Note trong feed (cover, liked, topic)
+    ├── post_detail_serializer.rb       # + images (và upload_id cho tác giả)
+    ├── topic_serializer.rb
     └── comment_serializer.rb
 ```
 
@@ -75,7 +82,11 @@ namespace :api do
 
     get "me", to: "me#show"
 
+    resources :topics, only: :index
+    resources :uploads, only: :create
+
     resources :posts do
+      resource :like, only: %i[create destroy]
       resources :comments, shallow: true
     end
   end
@@ -179,3 +190,5 @@ hoặc (422):
 - Không bao giờ nhận `user_id` từ params: tác giả luôn là `current_user`
 - Serialize responses với Serializer
 - Không trả `exception.message` cho client
+- Ảnh: upload trước (`POST /uploads`), gắn vào note bằng `image_ids`. Không nhận `signed_id` mặc định của Active Storage (nó lộ trong URL ảnh công khai)
+- Feed: luôn `includes(:user, :topic, images_attachments: :blob)` để tránh N+1

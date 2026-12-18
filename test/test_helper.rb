@@ -9,6 +9,14 @@ module ActiveSupport
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    # An analysed image blob uploaded by `user`, as POST /uploads would store it.
+    def upload_blob(user, file: "photo.png", content_type: "image/png")
+      ActiveStorage::Blob.create_and_upload!(
+        io: file_fixture(file).open, filename: file, content_type: content_type,
+        metadata: { "uploader_id" => user.id }
+      ).tap(&:analyze)
+    end
   end
 end
 

@@ -4,6 +4,9 @@ module Api
     include Authentication
     include CursorPagination
 
+    # Request data that passed `permit` but cannot be used; rendered as 422.
+    class UnprocessableParams < StandardError; end
+
     before_action :api_request_format
 
     # Handlers are matched from the bottom up, so the catch-all comes first.
@@ -12,6 +15,9 @@ module Api
     rescue_from ActionController::ParameterMissing, with: :handle_bad_request
     rescue_from CursorPagination::InvalidCursor do
       json_response({ error: "Invalid cursor" }, :bad_request)
+    end
+    rescue_from UnprocessableParams, Upload::Invalid do |exception|
+      json_response({ errors: [ exception.message ] }, :unprocessable_content)
     end
 
     protected

@@ -13,7 +13,11 @@ Rails.application.routes.draw do
 
       get "me", to: "me#show"
 
+      resources :topics, only: :index
+      resources :uploads, only: :create
+
       resources :posts do
+        resource :like, only: %i[create destroy]
         resources :comments, shallow: true
       end
     end

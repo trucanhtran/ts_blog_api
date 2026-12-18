@@ -10,6 +10,7 @@ Technologies
 - Rails: ~> 8.1 (API only)
 - PostgreSQL: 17
 - Redis: 7
+- libvips (image analysis and resizing; installed in the Dockerfile)
 
 Endpoints, request/response shapes and conventions are documented in
 [API_SETUP_EXAMPLE.md](API_SETUP_EXAMPLE.md) (endpoint reference) and
@@ -23,8 +24,9 @@ Build and start:
 docker compose up --build
 ```
 
-Prepare the database and load demo data (demo users `linh@example.com` and
-`minh@example.com`, password `password123`):
+Prepare the database and load topics and demo data (demo users
+`linh@example.com` and `minh@example.com`, password `password123`; demo notes
+get generated placeholder images):
 
 ```bash
 docker compose run --rm web bin/rails db:prepare db:seed
@@ -47,6 +49,7 @@ docker compose down -v
 | `TEST_DATABASE_NAME` | `app_test` | Test database (kept separate so tests never touch development data) |
 | `DATABASE_URL` | — | Overrides `config/database.yml` (used in CI) |
 | `REDIS_URL` | `redis://localhost:6379/<db>` | Redis connection |
+| `APP_URL` | `http://localhost:3000` | Public address of this API, used in image URLs. Set it in production |
 
 ## Tests and checks
 
@@ -78,8 +81,15 @@ docker compose run --rm web bin/bundler-audit check --update
 
 - `app/controllers/api/` — `BaseController` (errors, auth, pagination) and `v1/` endpoints
 - `app/controllers/concerns/` — `Authentication` (bearer tokens) and `CursorPagination`
-- `app/models/` — `User`, `Session`, `Post`, `Comment`, `Reaction`, `Current`
+- `app/models/` — `User`, `Session`, `Post`, `Comment`, `Reaction`, `Topic`, `Upload`, `Current`
 - `app/serializers/` — JSON shapes
 - `config/initializers/cors.rb` — CORS
 - `db/` — migrations, schema, seeds
 - `test/` — model and request tests (Minitest)
+
+## Images
+
+Images are stored with Active Storage on the local disk (`storage/`, a Kamal
+volume in production). Before real users upload, move production to object
+storage (S3 or Cloudflare R2) in `config/storage.yml`, and add a job that
+purges uploads never attached to a note.

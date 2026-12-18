@@ -32,12 +32,12 @@ is clamped to 1–100. The cursor is opaque: do not build or parse it.
 
 | Status | Body | When |
 | --- | --- | --- |
-| 400 | `{ "error": "..." }` | Missing request body key, malformed cursor |
+| 400 | `{ "error": "..." }` | Missing request body key, malformed cursor, unknown feed |
 | 401 | `{ "error": "Unauthorized" }` | Missing, invalid or expired token |
 | 403 | `{ "error": "Forbidden" }` | Signed in but not allowed (not the author) |
 | 404 | `{ "error": "Resource not found" }` | Unknown id, or someone else's draft |
 | 422 | `{ "errors": ["Title can't be blank"] }` | Validation failed |
-| 429 | `{ "error": "Too many requests. Try again later." }` | Sign-in/sign-up rate limit |
+| 429 | `{ "error": "Too many requests. Try again later." }` | Sign-in, sign-up or upload rate limit |
 | 500 | `{ "error": "Internal server error" }` | Unexpected error (details only in logs) |
 
 ## Auth
@@ -83,9 +83,48 @@ Response `204`.
 
 Response `200`: the signed-in user, including `email`.
 
+## Topics
+
+### `GET /topics`
+
+```json
+{ "data": [ { "slug": "travel", "name": "Du lịch" }, { "slug": "food", "name": "Ẩm thực" } ] }
+```
+
+Slugs: `travel`, `food`, `beauty`, `fashion`, `home`, `books`, `study`, `pets`,
+`health`, `tech`. They are seeded in every environment (`bin/rails db:seed`).
+
+## Uploads
+
+### `POST /uploads` (auth)
+
+Upload each image first, as `multipart/form-data` with the field `file`, then
+attach the returned `signed_id`s to a note. JPEG, PNG or WebP, at most 10 MB and
+40 megapixels. The type is read from the file's bytes.
+
+```bash
+curl -X POST http://localhost:3000/api/v1/uploads \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@photo.jpg"
+```
+
+Response `201`:
+
+```json
+{
+  "signed_id": "eyJfcmFpbHMi...",
+  "url": "http://localhost:3000/rails/active_storage/representations/redirect/...",
+  "width": 1080, "height": 1440,
+  "content_type": "image/jpeg", "byte_size": 482113
+}
+```
+
+`url` is a preview at feed size. `signed_id` works for 24 hours, only for the
+user who uploaded it, and only for one note. Errors: `422` with `errors`.
+
 ## Notes (posts)
 
-A note object:
+A note in the feed:
 
 ```json
 {
@@ -95,25 +134,57 @@ A note object:
   "summary": "Lịch trình chi tiết...",
   "word_count": 18,
   "published": true,
-  "comments_count": 0,
+  "topic": { "slug": "travel", "name": "Du lịch" },
+  "cover": { "url": "http://localhost:3000/rails/active_storage/representations/redirect/...", "width": 1080, "height": 1440 },
+  "likes_count": 12,
+  "liked": false,
+  "saved": false,
+  "comments_count": 3,
   "created_at": "2026-12-18T08:47:09.400Z",
   "updated_at": "2026-12-18T08:47:09.400Z",
   "author": { "id": 2, "username": "linh.an", "name": "Linh An", "bio": null, "avatar_url": null, "created_at": "..." }
 }
 ```
 
-Photos (with `width`/`height` for the masonry grid), likes and saves arrive in
-Sprint 1.
+- `cover` is the first image at feed size (at most 600 px wide), or `null` for a
+  text-only note. `width` and `height` are the original image's, so the client
+  can lay out the masonry grid before the image loads.
+- `liked` is for the signed-in user (`false` when signed out). `saved` is always
+  `false` until collections arrive (Sprint 2).
+- `GET /posts/:id` (and create/update responses) add `images`: every image in
+  order at detail size (at most 1440 px), each `{ url, width, height }`. For the
+  note's author each image also has `upload_id`, to keep it in `PATCH`.
 
 | Method and path | Auth | Notes |
 | --- | --- | --- |
-| `GET /posts` | — | Published notes, newest first, cursor-paginated |
+| `GET /posts` | — | Published notes, newest first, cursor-paginated. `?topic=<slug>` filters by topic. `?feed=` other than `for_you` is `400` until Sprint 2 |
 | `GET /posts/:id` | — | Drafts (`published: false`) are visible only to their author |
-| `POST /posts` | yes | Body `{ "post": { "title", "content", "published" } }`; `published` defaults to `true`; the author is always the signed-in user |
-| `PATCH /posts/:id` | author | Same body as create |
-| `DELETE /posts/:id` | author or admin | Also deletes the note's comments |
+| `POST /posts` | yes | Body below. The author is always the signed-in user |
+| `PATCH /posts/:id` | author | Same body; send only what changes |
+| `DELETE /posts/:id` | author or admin | Also deletes the note's comments, likes and images |
+| `POST /posts/:id/like` | yes | Idempotent. `200 { "liked": true, "likes_count": 13 }` |
+| `DELETE /posts/:id/like` | yes | Idempotent. `200 { "liked": false, "likes_count": 12 }` |
 
-`title`: required, at most 100 characters. `content`: at most 10,000.
+Create or update body:
+
+```json
+{
+  "post": {
+    "title": "3 ngày ở Đà Lạt",
+    "content": "...",
+    "published": true,
+    "topic": "travel",
+    "image_ids": ["<signed_id from POST /uploads>", "..."]
+  }
+}
+```
+
+- `title`: required, at most 100 characters. `content`: at most 10,000.
+- `published` defaults to `true`; `false` saves a draft.
+- `topic`: a topic slug, or `null` for none. An unknown slug is `422`.
+- `image_ids`: at most 9, in display order (the first is the cover). On
+  `PATCH` it replaces the whole set: send the `upload_id`s of images to keep,
+  in the new order, plus new uploads. Leave it out to keep the images.
 
 ## Comments
 

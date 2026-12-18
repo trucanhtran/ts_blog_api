@@ -1,7 +1,7 @@
 class Comment < ApplicationRecord
   belongs_to :post, counter_cache: true
   belongs_to :user
-  has_many :reactions, as: :reactionable, dependent: :destroy
+  has_many :reactions, as: :reactionable, dependent: :delete_all
 
   validates :content, presence: true, length: { maximum: 2_000 }
 
