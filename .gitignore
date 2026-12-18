@@ -60,8 +60,7 @@
 /.vscode/
 *.iml
 
-# Ruby versions / rbenv
-/.ruby-version
+# Ruby versions / rbenv (.ruby-version is committed: CI and the Dockerfile use it)
 /.rbenv-vars
 
 # Misc
