@@ -18,17 +18,18 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Uploads go to an S3-compatible bucket (config/storage.yml). Hosts like
+  # Render have no persistent disk; ACTIVE_STORAGE_SERVICE=local keeps them on disk.
+  config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "s3").to_sym
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
+  config.assume_ssl = ENV.fetch("ASSUME_SSL", "true") == "true"
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
+  config.force_ssl = ENV.fetch("FORCE_SSL", "true") == "true"
 
   # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -49,22 +50,26 @@ Rails.application.configure do
   # Replace the default in-process and non-durable queuing backend for Active Job.
   # config.active_job.queue_adapter = :resque
 
-  # Redis cache store (recommended for production)
-  # Ensure redis-rb gem is installed and REDIS_URL env var is set
-  config.cache_store = :redis_cache_store, {
-    url: ENV.fetch("REDIS_URL", nil),
-    connect_timeout: 1,
-    read_timeout: 1,
-    write_timeout: 1,
-    reconnect_attempts: 0
-  }
+  # Redis cache when REDIS_URL is set, otherwise an in-memory cache (single
+  # process on free hosting; rate limits reset when it restarts).
+  config.cache_store = if ENV["REDIS_URL"].present?
+    [ :redis_cache_store, {
+      url: ENV["REDIS_URL"],
+      connect_timeout: 1,
+      read_timeout: 1,
+      write_timeout: 1,
+      reconnect_attempts: 0
+    } ]
+  else
+    [ :memory_store, { size: 32.megabytes } ]
+  end
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
+  config.action_mailer.default_url_options = { host: URI(ENV.fetch("APP_URL", "http://example.com")).host }
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

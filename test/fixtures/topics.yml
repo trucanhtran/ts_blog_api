@@ -1,0 +1,9 @@
+travel:
+  slug: travel
+  name: Du lịch
+  position: 0
+
+food:
+  slug: food
+  name: Ẩm thực
+  position: 1

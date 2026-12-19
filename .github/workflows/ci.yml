@@ -1,4 +1,4 @@
-name: Setup and Deploy Workflow
+name: CI
 
 on:
   push:
@@ -8,12 +8,44 @@ on:
   workflow_dispatch:
 
 jobs:
-  setup:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          # Version comes from .ruby-version
+          bundler-cache: true
+
+      - name: RuboCop
+        run: bin/rubocop -f github
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Brakeman
+        run: bin/brakeman --no-pager --exit-on-warn --exit-on-error
+
+      - name: Gem audit
+        run: bin/bundler-audit check --update
+
+  test:
     runs-on: ubuntu-latest
 
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -26,22 +58,47 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
-      DATABASE_ENV: test
-      DATABASE_URL: postgresql://postgres:@localhost:5432/app_test
-      SECRET_KEY_BASE: "this_is_a_test_secret_key_base_for_ci_workflow"
-      POSTGRES_PASSWORD: postgres
+      RAILS_ENV: test
+      CI: true
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/app_test
+      REDIS_URL: redis://localhost:6379/2
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
+
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 4.0.3
           bundler-cache: true
 
       - name: Set up database
+        run: bin/rails db:schema:load
+
+      - name: Run tests
+        run: bin/rails test
+
+      - name: Run API doc specs (rswag)
+        run: bundle exec rspec
+
+      - name: Check swagger.yaml is up to date
         run: |
-          bundle exec rails db:schema:load RAILS_ENV=$DATABASE_ENV
+          bin/rails rswag:specs:swaggerize
+          git diff --exit-code swagger/v1/swagger.yaml || {
+            echo "::error file=swagger/v1/swagger.yaml::swagger.yaml is out of date. Run bin/rails rswag:specs:swaggerize and commit it."
+            exit 1
+          }

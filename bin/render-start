@@ -1,0 +1,8 @@
+#!/bin/bash -e
+
+# Production start command (Render and other container hosts): prepare the
+# database (create, load schema or migrate, seed topics), then start Puma on
+# $PORT. Doing it here, not only in bin/docker-entrypoint, keeps it working
+# when a host runs the command without the image's ENTRYPOINT.
+./bin/rails db:prepare
+exec ./bin/rails server

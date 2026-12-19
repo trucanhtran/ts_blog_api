@@ -1,0 +1,21 @@
+dalat:
+  user: linh
+  topic: travel
+  title: 3 ngày ở Đà Lạt
+  content: Lịch trình chi tiết, quán cà phê và chỗ ngắm hoàng hôn.
+  published: true
+  comments_count: 1
+
+hoian:
+  user: minh
+  title: Hội An mùa mưa
+  content: Đi Hội An tháng 10 có gì vui?
+  published: true
+  comments_count: 0
+
+draft:
+  user: linh
+  title: Bản nháp
+  content: Chưa xong.
+  published: false
+  comments_count: 0
