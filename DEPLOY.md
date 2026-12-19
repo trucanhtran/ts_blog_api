@@ -15,7 +15,7 @@ Làm theo thứ tự dưới đây. Ghi lại các giá trị in **đậm**, cá
 ## 1. Neon (Postgres)
 
 1. Đăng ký <https://neon.tech>, tạo project, region **AWS Asia Pacific (Singapore)**
-   (cùng vùng với Render để nhanh hơn), Postgres 17.
+   (cùng vùng với Render để nhanh hơn), Postgres 17 hoặc 18 (đã thử với 18 trên Neon: có sẵn `unaccent`).
 2. Ở **Connect**, tắt **Connection pooling** rồi copy connection string.
    Đó là **`DATABASE_URL`**, dạng
    `postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`.
