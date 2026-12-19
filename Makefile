@@ -1,4 +1,4 @@
-.PHONY: help openapi-validate openapi-generate-typescript openapi-generate-javascript openapi-generate-ruby openapi-generate-python openapi-generate-all
+.PHONY: help openapi-validate openapi-generate-typescript openapi-generate-javascript openapi-generate-ruby openapi-generate-python openapi-generate-all openapi-pack-typescript
 
 help:
 	@echo "OpenAPI Generator Commands (using Docker)"
@@ -9,6 +9,8 @@ help:
 	@echo "  make openapi-generate-ruby         - Generate Ruby client"
 	@echo "  make openapi-generate-python       - Generate Python client"
 	@echo "  make openapi-generate-all          - Generate all clients"
+	@echo "  make openapi-pack-typescript       - Build the TypeScript client into clients/ts-blog-api-client-1.0.0.tgz"
+	@echo "                                       (copy it to ts_blog_fe/vendor/ and run npm install there)"
 	@echo ""
 
 openapi-validate:
@@ -49,3 +51,9 @@ openapi-generate-python:
 
 openapi-generate-all: openapi-generate-typescript openapi-generate-javascript openapi-generate-ruby openapi-generate-python
 	@echo "All clients generated successfully!"
+
+openapi-pack-typescript: openapi-generate-typescript
+	@echo "Packing TypeScript client..."
+	docker run --rm -v ${PWD}/clients:/clients -w /clients/typescript node:22-alpine \
+		sh -c "npm install --no-audit --no-fund && npm pack --pack-destination /clients"
+	@echo "Done: clients/ts-blog-api-client-1.0.0.tgz"
