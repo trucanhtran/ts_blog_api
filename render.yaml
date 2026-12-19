@@ -11,9 +11,9 @@ services:
     # Deploy from this branch; change it to master once the sprint branches are merged.
     branch: claude/deploy-free-tier
     dockerfilePath: ./Dockerfile
-    # Skip Thruster: Render terminates TLS and routes to $PORT, which Puma reads.
-    # bin/docker-entrypoint runs `db:prepare` (migrations, topic seeds) first.
-    dockerCommand: ./bin/rails server
+    # bin/render-start runs `db:prepare` (schema, migrations, topic seeds), then
+    # Puma on $PORT. Render terminates TLS, so Thruster is not used.
+    dockerCommand: ./bin/render-start
     healthCheckPath: /up
     autoDeploy: true
     envVars:
