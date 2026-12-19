@@ -40,6 +40,8 @@ gem "thruster", require: false
 gem "image_processing", "~> 2.3"
 # libvips bindings for Active Storage image analysis and variants (libvips is installed in the Dockerfile)
 gem "ruby-vips", "~> 2.2"
+# Active Storage on S3-compatible storage in production (Supabase Storage, Cloudflare R2, AWS S3)
+gem "aws-sdk-s3", require: false
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 gem "rack-cors"

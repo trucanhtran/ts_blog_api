@@ -21,32 +21,11 @@ test:
   password: <%= ENV["DATABASE_PASSWORD"] || ENV["POSTGRES_PASSWORD"] %>
   host: <%= ENV.fetch("DATABASE_HOST") { "localhost" } %>
 
+# Production reads DATABASE_URL (e.g. a Neon connection string), which Rails
+# merges over these settings. One database: cache, jobs and cable do not need
+# their own (see config/environments/production.rb and config/cable.yml).
 production:
-  primary:
-    adapter: postgresql
-    encoding: unicode
-    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-    database: <%= ENV.fetch("APP_DATABASE_NAME") { "app_production" } %>
-    username: <%= ENV.fetch("APP_DATABASE_USER") { "app" } %>
-    password: <%= ENV["APP_DATABASE_PASSWORD"] %>
-
-  cache:
-    adapter: postgresql
-    encoding: unicode
-    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-    database: app_production_cache
-    migrations_paths: db/cache_migrate
-
-  queue:
-    adapter: postgresql
-    encoding: unicode
-    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-    database: app_production_queue
-    migrations_paths: db/queue_migrate
-
-  cable:
-    adapter: postgresql
-    encoding: unicode
-    max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-    database: app_production_cable
-    migrations_paths: db/cable_migrate
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  url: <%= ENV["DATABASE_URL"] %>

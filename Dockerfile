@@ -26,7 +26,7 @@ RUN apt-get update -qq && \
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
-    BUNDLE_WITHOUT="development" \
+    BUNDLE_WITHOUT="development:test" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # Throw-away build stage to reduce size of final image
@@ -40,18 +40,18 @@ RUN apt-get update -qq && \
 # Install application gems
 COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock ./
-
-# Gem installation is deferred to container runtime for local development
-# to avoid native build failures during image build. The `web` service
-# will run `bundle install` on startup when needed.
+RUN bundle install && \
+    rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
+    bundle exec bootsnap precompile -j 1 --gemfile
 
 # Copy application code
 COPY . .
 
-# Bootsnap precompile removed for simpler local builds (run locally if needed)
+# Precompile bootsnap code for faster boot times.
+RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-
-
+# (docker-compose.yml mounts its own bundle volume over BUNDLE_PATH and runs
+# `bundle install` itself, so local development is unaffected by the gems here.)
 
 # Final stage for app image
 FROM base
