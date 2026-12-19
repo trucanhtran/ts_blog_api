@@ -1,7 +1,11 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+# If running the rails server then create or migrate existing database.
+# Match anywhere in the command: hosts such as Render run it through a shell
+# (`/bin/sh -c "./bin/rails server"`), so it is not always the last two args.
+# Production only: docker-compose.yml (development) prepares the database itself,
+# after `bundle install`.
+if [[ "${RAILS_ENV}" == "production" ]] && [[ "$*" == *"rails server"* || "$*" == *"thrust"* ]]; then
   ./bin/rails db:prepare
 fi
 
