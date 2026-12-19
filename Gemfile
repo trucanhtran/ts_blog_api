@@ -56,4 +56,11 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # OpenAPI docs: request specs in spec/ generate swagger/v1/swagger.yaml (rails rswag),
+  # served with Swagger UI at /api-docs in development. The FE client is generated from it.
+  gem "rspec-rails"
+  gem "rswag-api"
+  gem "rswag-specs"
+  gem "rswag-ui"
 end

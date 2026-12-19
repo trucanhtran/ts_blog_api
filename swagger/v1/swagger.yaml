@@ -1,0 +1,838 @@
+---
+openapi: 3.0.1
+info:
+  title: TS (Today Story) API
+  version: v1
+  description: |
+    JSON API behind the Today Story web app.
+
+    **Auth**: `POST /auth/sign_up` or `POST /auth/sign_in` returns a `token`. Send it as
+    `Authorization: Bearer <token>`. Endpoints marked with a lock need it; the feed,
+    note detail, comments and topics are public.
+
+    **Pagination**: lists return `{ data, meta: { next_cursor, per_page } }`. Pass
+    `meta.next_cursor` back as `cursor` for the next page; it is `null` on the last one.
+
+    **Errors**: `{ "error": "..." }`, or `{ "errors": ["..."] }` for validation failures (422).
+servers:
+- url: http://localhost:3000
+  description: Local (docker compose)
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Token from sign_in / sign_up
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+      - error
+    ValidationErrors:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            type: string
+      required:
+      - errors
+    PageMeta:
+      type: object
+      properties:
+        next_cursor:
+          type: string
+          nullable: true
+          description: Opaque; null on the last page
+        per_page:
+          type: integer
+      required:
+      - next_cursor
+      - per_page
+    Author:
+      type: object
+      description: Public profile
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        name:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        avatar_url:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - username
+      - name
+      - bio
+      - avatar_url
+      - created_at
+    CurrentUser:
+      description: The signed-in user, with private fields
+      allOf:
+      - "$ref": "#/components/schemas/Author"
+      - type: object
+        properties:
+          email:
+            type: string
+            format: email
+        required:
+        - email
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          "$ref": "#/components/schemas/CurrentUser"
+      required:
+      - token
+      - user
+    SignUpInput:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            username:
+              type: string
+              example: linh.an
+              description: '3-30 chars: a-z, 0-9, _ and .'
+            name:
+              type: string
+              example: Linh An
+            email:
+              type: string
+              format: email
+              example: linh@example.com
+            password:
+              type: string
+              format: password
+              minLength: 8
+              example: password123
+          required:
+          - username
+          - name
+          - email
+          - password
+      required:
+      - user
+    SignInInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: linh@example.com
+        password:
+          type: string
+          format: password
+          example: password123
+      required:
+      - email
+      - password
+    Topic:
+      type: object
+      properties:
+        slug:
+          type: string
+          example: travel
+        name:
+          type: string
+          example: Du lịch
+      required:
+      - slug
+      - name
+    TopicList:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Topic"
+      required:
+      - data
+    Image:
+      type: object
+      description: width/height are the original's; the variant at url keeps its ratio
+      properties:
+        url:
+          type: string
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+      required:
+      - url
+      - width
+      - height
+    NoteImage:
+      allOf:
+      - "$ref": "#/components/schemas/Image"
+      - type: object
+        properties:
+          upload_id:
+            type: string
+            description: 'Only for the note''s author: pass back in image_ids to keep
+              the image'
+    Post:
+      type: object
+      description: A note, as it appears in feeds
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+          nullable: true
+        summary:
+          type: string
+          nullable: true
+        word_count:
+          type: integer
+        published:
+          type: boolean
+        topic:
+          allOf:
+          - "$ref": "#/components/schemas/Topic"
+          nullable: true
+        cover:
+          allOf:
+          - "$ref": "#/components/schemas/Image"
+          nullable: true
+        likes_count:
+          type: integer
+        liked:
+          type: boolean
+        saved:
+          type: boolean
+          description: Always false until collections ship
+        comments_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        author:
+          allOf:
+          - "$ref": "#/components/schemas/Author"
+          nullable: true
+      required:
+      - id
+      - title
+      - content
+      - summary
+      - word_count
+      - published
+      - topic
+      - cover
+      - likes_count
+      - liked
+      - saved
+      - comments_count
+      - created_at
+      - updated_at
+      - author
+    PostDetail:
+      allOf:
+      - "$ref": "#/components/schemas/Post"
+      - type: object
+        properties:
+          images:
+            type: array
+            items:
+              "$ref": "#/components/schemas/NoteImage"
+        required:
+        - images
+    PostPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Post"
+        meta:
+          "$ref": "#/components/schemas/PageMeta"
+      required:
+      - data
+      - meta
+    PostInput:
+      type: object
+      properties:
+        post:
+          type: object
+          properties:
+            title:
+              type: string
+              example: 3 ngày ở Đà Lạt
+            content:
+              type: string
+              example: Lịch trình chi tiết…
+            published:
+              type: boolean
+              description: false saves a draft only the author can see
+            topic:
+              type: string
+              nullable: true
+              example: travel
+              description: Topic slug
+            image_ids:
+              type: array
+              items:
+                type: string
+              description: signed_id values from POST /uploads; the first is the cover.
+                Replaces the set on update.
+      required:
+      - post
+    LikeState:
+      type: object
+      properties:
+        liked:
+          type: boolean
+        likes_count:
+          type: integer
+      required:
+      - liked
+      - likes_count
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+        content:
+          type: string
+        post_id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        author:
+          allOf:
+          - "$ref": "#/components/schemas/Author"
+          nullable: true
+          description: null once the author deleted their account
+      required:
+      - id
+      - content
+      - post_id
+      - created_at
+      - updated_at
+      - author
+    CommentPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Comment"
+        meta:
+          "$ref": "#/components/schemas/PageMeta"
+      required:
+      - data
+      - meta
+    CommentInput:
+      type: object
+      properties:
+        comment:
+          type: object
+          properties:
+            content:
+              type: string
+              example: Hay quá!
+          required:
+          - content
+      required:
+      - comment
+    Upload:
+      type: object
+      properties:
+        signed_id:
+          type: string
+          description: Pass in post image_ids
+        url:
+          type: string
+          description: Card-size preview
+        width:
+          type: integer
+        height:
+          type: integer
+        content_type:
+          type: string
+        byte_size:
+          type: integer
+      required:
+      - signed_id
+      - url
+      - width
+      - height
+      - content_type
+      - byte_size
+paths:
+  "/api/v1/auth/sign_up":
+    post:
+      summary: Create an account and sign in
+      tags:
+      - Auth
+      operationId: signUp
+      parameters: []
+      responses:
+        '201':
+          description: Signed up
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthResponse"
+        '422':
+          description: Invalid or taken username / email
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ValidationErrors"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SignUpInput"
+        required: true
+  "/api/v1/auth/sign_in":
+    post:
+      summary: Sign in with email and password
+      tags:
+      - Auth
+      operationId: signIn
+      parameters: []
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthResponse"
+        '401':
+          description: Wrong email or password
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SignInInput"
+        required: true
+  "/api/v1/auth/sign_out":
+    delete:
+      summary: Sign out (revokes the token)
+      tags:
+      - Auth
+      operationId: signOut
+      security:
+      - bearer: []
+      responses:
+        '204':
+          description: Signed out
+        '401':
+          description: Missing or invalid token
+  "/api/v1/me":
+    get:
+      summary: The signed-in user
+      tags:
+      - Auth
+      operationId: getMe
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CurrentUser"
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/posts/{post_id}/comments":
+    parameters:
+    - name: post_id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: Comments on a note, oldest first
+      tags:
+      - Comments
+      operationId: listComments
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: A page of comments
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommentPage"
+        '404':
+          description: Missing note
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    post:
+      summary: Comment on a note
+      tags:
+      - Comments
+      operationId: createComment
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '422':
+          description: Empty comment
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ValidationErrors"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommentInput"
+        required: true
+  "/api/v1/comments/{id}":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: A comment
+      tags:
+      - Comments
+      operationId: getComment
+      responses:
+        '200':
+          description: The comment
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+    patch:
+      summary: Edit a comment (author only)
+      tags:
+      - Comments
+      operationId: updateComment
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Comment"
+        '403':
+          description: Not the author
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommentInput"
+        required: true
+    delete:
+      summary: Delete a comment (its author, the note's author or an admin)
+      tags:
+      - Comments
+      operationId: deleteComment
+      security:
+      - bearer: []
+      responses:
+        '204':
+          description: Deleted
+  "/api/v1/posts":
+    get:
+      summary: Feed of published notes, newest first
+      tags:
+      - Posts
+      operationId: listPosts
+      security:
+      - {}
+      - bearer: []
+      parameters:
+      - name: topic
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Topic slug
+      - name: feed
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - for_you
+        description: Only for_you for now (following and nearby come later)
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: A page of notes (liked is true for the viewer's likes when
+            signed in)
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '400':
+          description: Unknown feed or invalid cursor
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    post:
+      summary: Publish a note or save a draft
+      tags:
+      - Posts
+      operationId: createPost
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostDetail"
+        '422':
+          description: Invalid note
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ValidationErrors"
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostInput"
+        required: true
+  "/api/v1/posts/{id}":
+    parameters:
+    - name: id
+      in: path
+      schema:
+        type: integer
+      required: true
+    get:
+      summary: A note with all its images
+      tags:
+      - Posts
+      operationId: getPost
+      security:
+      - {}
+      - bearer: []
+      responses:
+        '200':
+          description: The note
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostDetail"
+        '404':
+          description: Missing, or a draft of someone else
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    patch:
+      summary: Edit a note (author only)
+      tags:
+      - Posts
+      operationId: updatePost
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostDetail"
+        '403':
+          description: Not the author
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostInput"
+        required: true
+    delete:
+      summary: Delete a note (author or admin)
+      tags:
+      - Posts
+      operationId: deletePost
+      security:
+      - bearer: []
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          description: Not allowed
+  "/api/v1/posts/{post_id}/like":
+    parameters:
+    - name: post_id
+      in: path
+      schema:
+        type: integer
+      required: true
+    post:
+      summary: Like a note (idempotent)
+      tags:
+      - Likes
+      operationId: likePost
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Like state after the change
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeState"
+        '404':
+          description: Missing note
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    delete:
+      summary: Unlike a note (idempotent)
+      tags:
+      - Likes
+      operationId: unlikePost
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Like state after the change
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/LikeState"
+  "/api/v1/topics":
+    get:
+      summary: Every topic, in display order
+      tags:
+      - Topics
+      operationId: listTopics
+      responses:
+        '200':
+          description: Topics
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/TopicList"
+  "/api/v1/uploads":
+    post:
+      summary: Upload an image for a note
+      tags:
+      - Uploads
+      operationId: createUpload
+      description: JPEG, PNG or WebP, up to 10 MB. Pass the returned signed_id in
+        the note's image_ids.
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '201':
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Upload"
+        '422':
+          description: Not an accepted image
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ValidationErrors"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+        required: true

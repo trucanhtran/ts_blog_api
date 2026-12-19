@@ -77,6 +77,25 @@ docker compose run --rm web bin/brakeman
 docker compose run --rm web bin/bundler-audit check --update
 ```
 
+## API docs (OpenAPI)
+
+Swagger UI: http://localhost:3000/api-docs (development only). The spec,
+`swagger/v1/swagger.yaml`, is generated from the request specs in `spec/requests` (rswag),
+which call the API and check each response against its schema:
+
+```bash
+docker compose run --rm -e RAILS_ENV=test web bundle exec rspec
+```
+
+```bash
+docker compose run --rm -e RAILS_ENV=test web bin/rails rswag:specs:swaggerize
+```
+
+Regenerate and commit `swagger.yaml` after changing an endpoint; CI fails when it is out of
+date. Client libraries (TypeScript for the web app, and others) are generated from it with
+`make openapi-generate-typescript`: see [QUICKSTART.md](QUICKSTART.md) and
+[OPENAPI_SETUP.md](OPENAPI_SETUP.md).
+
 ## Main folders
 
 - `app/controllers/api/` — `BaseController` (errors, auth, pagination) and `v1/` endpoints
@@ -86,6 +105,7 @@ docker compose run --rm web bin/bundler-audit check --update
 - `config/initializers/cors.rb` — CORS
 - `db/` — migrations, schema, seeds
 - `test/` — model and request tests (Minitest)
+- `spec/` — request specs that document the API (rswag); `swagger/v1/swagger.yaml` is their output
 
 ## Images
 

@@ -91,3 +91,14 @@ jobs:
 
       - name: Run tests
         run: bin/rails test
+
+      - name: Run API doc specs (rswag)
+        run: bundle exec rspec
+
+      - name: Check swagger.yaml is up to date
+        run: |
+          bin/rails rswag:specs:swaggerize
+          git diff --exit-code swagger/v1/swagger.yaml || {
+            echo "::error file=swagger/v1/swagger.yaml::swagger.yaml is out of date. Run bin/rails rswag:specs:swaggerize and commit it."
+            exit 1
+          }

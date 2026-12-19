@@ -9,6 +9,8 @@ CI.run do
   step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
 
   step "Tests: Rails", "bin/rails test"
+  step "Tests: API docs (rswag)", "bundle exec rspec"
+  step "Docs: swagger.yaml up to date", "bin/rails rswag:specs:swaggerize && git diff --exit-code swagger/v1/swagger.yaml"
 
 
   # Optional: set a green GitHub commit status to unblock PR merge.
