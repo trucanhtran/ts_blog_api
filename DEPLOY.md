@@ -61,7 +61,7 @@ Lưu ý: project Supabase free bị tạm dừng sau khoảng 1 tuần không ho
 ## 3. Render (API)
 
 1. Đăng ký <https://render.com> bằng GitHub và cho phép Render đọc repo `ts_blog_api`.
-2. **New → Blueprint**, chọn repo `ts_blog_api`, branch `claude/deploy-free-tier`.
+2. **New → Blueprint**, chọn repo `ts_blog_api`, branch `master`.
    Render đọc `render.yaml` và hỏi các biến `sync: false`:
    - `DATABASE_URL`: từ bước 1.
    - `S3_*`: từ bước 2.
@@ -85,9 +85,8 @@ Lưu ý: project Supabase free bị tạm dừng sau khoảng 1 tuần không ho
    | `NEXT_PUBLIC_USE_MOCKS` | `false` |
    | `NEXT_PUBLIC_APP_URL` | `https://<project>.vercel.app` |
 
-3. Deploy. Vercel build từ nhánh mặc định của repo (`master`). Muốn deploy bản mới nhất
-   trước khi merge các nhánh sprint, vào **Settings → Git → Production Branch**, đổi sang
-   `claude/deploy-free-tier` rồi **Deployments → Redeploy**.
+3. Deploy. Vercel build từ nhánh mặc định của repo (`master`); kiểm tra
+   **Settings → Git → Production Branch** là `master`.
 
 Biến `NEXT_PUBLIC_*` được nhúng lúc build: đổi giá trị thì phải Redeploy.
 

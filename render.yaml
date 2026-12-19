@@ -8,8 +8,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    # Deploy from this branch; change it to master once the sprint branches are merged.
-    branch: claude/deploy-free-tier
+    branch: master
     dockerfilePath: ./Dockerfile
     # bin/render-start runs `db:prepare` (schema, migrations, topic seeds), then
     # Puma on $PORT. Render terminates TLS, so Thruster is not used.
