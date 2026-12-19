@@ -29,7 +29,7 @@ class PostSerializer < ActiveModel::Serializer
     liked_ids ? liked_ids.include?(object.id) : object.liked_by?(scope)
   end
 
-  # Collections arrive in Sprint 2.
+  # Collections arrive in a later sprint.
   def saved
     false
   end

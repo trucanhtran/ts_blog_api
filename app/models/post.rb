@@ -16,6 +16,13 @@ class Post < ApplicationRecord
 
   scope :published, -> { where(published: true) }
 
+  # Matches title or content, ignoring case and accents ("da lat" finds "Đà Lạt").
+  scope :search, ->(query) {
+    Search.terms(query).reduce(all) do |scope, term|
+      scope.where("unaccent(posts.title) ILIKE unaccent(:q) OR unaccent(coalesce(posts.content, '')) ILIKE unaccent(:q)", q: "%#{term}%")
+    end
+  }
+
   validates :title, presence: true, length: { maximum: 100 }
   validates :content, length: { maximum: 10_000 }
   validate :new_images_are_usable, if: -> { @new_image_blobs }

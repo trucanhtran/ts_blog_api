@@ -93,5 +93,69 @@ RSpec.describe "Auth", type: :request do
         run_test!
       end
     end
+
+    patch "Edit the signed-in user's profile" do
+      tags "Users"
+      operationId "updateMe"
+      consumes "application/json"
+      produces "application/json"
+      security [ bearer: [] ]
+      parameter name: :body, in: :body, required: true, schema: { "$ref" => "#/components/schemas/ProfileInput" }
+
+      let(:Authorization) { bearer(users(:linh)) }
+
+      response "200", "Updated" do
+        schema "$ref" => "#/components/schemas/CurrentUser"
+        let(:body) { { user: { name: "Linh Ân", bio: "Đi đâu cũng ghi lại.", avatar_id: Upload.id_for(upload_blob(users(:linh))) } } }
+
+        run_test! do
+          expect(response.parsed_body["avatar_url"]).to be_present
+        end
+      end
+
+      response "422", "Invalid profile" do
+        schema "$ref" => "#/components/schemas/ValidationErrors"
+        let(:body) { { user: { username: "minh_tran" } } }
+
+        run_test!
+      end
+
+      response "401", "Not signed in" do
+        schema "$ref" => "#/components/schemas/ApiError"
+        let(:Authorization) { nil }
+        let(:body) { { user: { name: "X" } } }
+
+        run_test!
+      end
+    end
+  end
+
+  path "/api/v1/me/likes" do
+    get "Notes the signed-in user liked, most recently liked first" do
+      tags "Users"
+      operationId "listMyLikes"
+      produces "application/json"
+      security [ bearer: [] ]
+      parameter name: :cursor, in: :query, required: false, schema: { type: :string }
+      parameter name: :per_page, in: :query, required: false, schema: { type: :integer, minimum: 1, maximum: 100, default: 20 }
+
+      response "200", "A page of notes" do
+        schema "$ref" => "#/components/schemas/PostPage"
+        let(:Authorization) { bearer(users(:minh)) }
+
+        before { users(:minh).reactions.create!(reactionable: posts(:dalat), kind: "like") }
+
+        run_test! do
+          expect(response.parsed_body["data"].map { |post| post["id"] }).to eq([ posts(:dalat).id ])
+        end
+      end
+
+      response "401", "Not signed in" do
+        schema "$ref" => "#/components/schemas/ApiError"
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
   end
 end

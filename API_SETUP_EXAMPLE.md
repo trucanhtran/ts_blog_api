@@ -83,6 +83,36 @@ Response `204`.
 
 Response `200`: the signed-in user, including `email`.
 
+### `PATCH /me` (auth)
+
+```json
+{ "user": { "name": "Linh An", "username": "linh.an", "bio": "...", "avatar_id": "<signed_id>" } }
+```
+
+Send only what changes; same rules as sign-up, `bio` at most 300 characters.
+`avatar_id` is a `signed_id` from `POST /uploads` (uploaded by you), or `null`
+to remove the avatar. Response `200`: the user as in `GET /me`, `422` with
+`errors` otherwise. `avatar_url` (everywhere a user appears) is a 256×256
+crop, or `null`.
+
+### `GET /me/likes` (auth)
+
+Notes you liked, most recently liked first, cursor-paginated like the feed.
+Others' drafts are left out.
+
+## Users and search
+
+| Method and path | Auth | Notes |
+| --- | --- | --- |
+| `GET /users/:username` | — | Public profile (no `email`) plus `posts_count` (published notes) and `likes_count` (likes on them). `404` if unknown |
+| `GET /users/:username/posts` | — | Their published notes, newest first; the user also gets their drafts |
+| `GET /users?q=` | — | People whose name or username matches. `q` is required (`400`) |
+| `GET /posts?q=` | — | Notes whose title or content matches; combines with `topic`. `meta.total` is the number of matches |
+
+Search ignores case and Vietnamese accents (`da lat` finds “Đà Lạt”, with the
+PostgreSQL `unaccent` extension). Every word must match, in any order; at most
+5 words are used. Results are newest first.
+
 ## Topics
 
 ### `GET /topics`
@@ -150,14 +180,14 @@ A note in the feed:
   text-only note. `width` and `height` are the original image's, so the client
   can lay out the masonry grid before the image loads.
 - `liked` is for the signed-in user (`false` when signed out). `saved` is always
-  `false` until collections arrive (Sprint 2).
+  `false` until collections arrive.
 - `GET /posts/:id` (and create/update responses) add `images`: every image in
   order at detail size (at most 1440 px), each `{ url, width, height }`. For the
   note's author each image also has `upload_id`, to keep it in `PATCH`.
 
 | Method and path | Auth | Notes |
 | --- | --- | --- |
-| `GET /posts` | — | Published notes, newest first, cursor-paginated. `?topic=<slug>` filters by topic. `?feed=` other than `for_you` is `400` until Sprint 2 |
+| `GET /posts` | — | Published notes, newest first, cursor-paginated. `?topic=<slug>` filters by topic. `?q=` searches (see Users and search). `?feed=` other than `for_you` is `400` for now |
 | `GET /posts/:id` | — | Drafts (`published: false`) are visible only to their author |
 | `POST /posts` | yes | Body below. The author is always the signed-in user |
 | `PATCH /posts/:id` | author | Same body; send only what changes |

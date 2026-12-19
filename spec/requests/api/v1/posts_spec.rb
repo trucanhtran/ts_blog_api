@@ -8,6 +8,8 @@ RSpec.describe "Posts", type: :request do
       produces "application/json"
       security [ {}, { bearer: [] } ]
       parameter name: :topic, in: :query, required: false, schema: { type: :string }, description: "Topic slug"
+      parameter name: :q, in: :query, required: false, schema: { type: :string },
+        description: "Search title and content, ignoring case and accents; every word must match. Adds meta.total"
       parameter name: :feed, in: :query, required: false, schema: { type: :string, enum: %w[for_you] },
         description: "Only for_you for now (following and nearby come later)"
       parameter name: :cursor, in: :query, required: false, schema: { type: :string }
@@ -19,6 +21,15 @@ RSpec.describe "Posts", type: :request do
 
         run_test! do
           expect(response.parsed_body["data"].map { |post| post["id"] }).to eq([ posts(:dalat).id ])
+        end
+      end
+
+      response "200", "Search results", document: false do
+        schema "$ref" => "#/components/schemas/PostPage"
+        let(:q) { "da lat" }
+
+        run_test! do
+          expect(response.parsed_body["meta"]["total"]).to eq(1)
         end
       end
 

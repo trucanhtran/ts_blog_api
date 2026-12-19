@@ -18,6 +18,14 @@ Rails.application.routes.draw do
       end
 
       get "me", to: "me#show"
+      patch "me", to: "me#update"
+      get "me/likes", to: "me#likes"
+
+      # Usernames may contain dots, so they must not be read as a format.
+      resources :users, only: %i[index show], param: :username, format: false,
+        constraints: { username: %r{[^/]+} } do
+        get :posts, on: :member
+      end
 
       resources :topics, only: :index
       resources :uploads, only: :create

@@ -7,7 +7,7 @@ module Api
 
       # GET /api/v1/posts/:post_id/comments (oldest first)
       def index
-        comments, meta = cursor_paginate(@post.comments.includes(:user), direction: :asc)
+        comments, meta = cursor_paginate(@post.comments.includes(user: { avatar_attachment: :blob }), direction: :asc)
 
         json_response({ data: serialize(comments, each_serializer: CommentSerializer), meta: meta })
       end

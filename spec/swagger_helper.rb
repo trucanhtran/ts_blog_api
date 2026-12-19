@@ -55,7 +55,8 @@ RSpec.configure do |config|
             type: :object,
             properties: {
               next_cursor: nullable_string.merge(description: "Opaque; null on the last page"),
-              per_page: { type: :integer }
+              per_page: { type: :integer },
+              total: { type: :integer, description: "Only on search results (GET /posts?q=): how many notes match" }
             },
             required: %w[next_cursor per_page]
           },
@@ -78,6 +79,47 @@ RSpec.configure do |config|
               { "$ref" => "#/components/schemas/Author" },
               { type: :object, properties: { email: { type: :string, format: :email } }, required: %w[email] }
             ]
+          },
+          Profile: {
+            description: "A public profile with the counts shown in its header",
+            allOf: [
+              { "$ref" => "#/components/schemas/Author" },
+              {
+                type: :object,
+                properties: {
+                  posts_count: { type: :integer, description: "Published notes" },
+                  likes_count: { type: :integer, description: "Likes received on published notes" }
+                },
+                required: %w[posts_count likes_count]
+              }
+            ]
+          },
+          AuthorPage: {
+            type: :object,
+            properties: {
+              data: { type: :array, items: { "$ref" => "#/components/schemas/Author" } },
+              meta: { "$ref" => "#/components/schemas/PageMeta" }
+            },
+            required: %w[data meta]
+          },
+          ProfileInput: {
+            type: :object,
+            properties: {
+              user: {
+                type: :object,
+                description: "Send only what changes",
+                properties: {
+                  name: { type: :string, example: "Linh An" },
+                  username: { type: :string, example: "linh.an", description: "3-30 chars: a-z, 0-9, _ and ." },
+                  bio: { type: :string, nullable: true, maxLength: 300 },
+                  avatar_id: {
+                    type: :string, nullable: true,
+                    description: "Upload id (signed_id) from POST /uploads; null removes the avatar"
+                  }
+                }
+              }
+            },
+            required: %w[user]
           },
           AuthResponse: {
             type: :object,

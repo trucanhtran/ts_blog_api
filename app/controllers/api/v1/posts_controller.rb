@@ -1,22 +1,28 @@
 module Api
   module V1
     class PostsController < ::Api::BaseController
-      FEEDS = [ nil, "", "for_you" ].freeze # "following" and "nearby" arrive in Sprints 2 and 3
+      include PostFeed
+
+      FEEDS = [ nil, "", "for_you" ].freeze # "following" (with follows) and "nearby" come later
 
       allow_unauthenticated_access only: %i[index show]
       before_action :set_post, only: %i[show update destroy]
 
-      # GET /api/v1/posts?topic=<slug>&cursor=&per_page=
+      # GET /api/v1/posts?topic=<slug>&q=<search>&cursor=&per_page=
+      # With `q`, meta also has `total`: how many notes match.
       def index
         return json_response({ error: "Unknown feed" }, :bad_request) unless FEEDS.include?(params[:feed])
 
-        scope = Post.published.includes(:user, :topic, images_attachments: :blob)
+        scope = Post.published
         if params[:topic].present?
           topic = Topic.find_by(slug: params[:topic])
           scope = topic ? scope.where(topic: topic) : scope.none
         end
+        searching = params[:q].to_s.strip.present?
+        scope = scope.search(params[:q]) if searching
 
-        posts, meta = cursor_paginate(scope)
+        posts, meta = cursor_paginate(feed_includes(scope))
+        meta[:total] = scope.count if searching
         json_response({ data: serialize_feed(posts), meta: meta })
       end
 
@@ -50,7 +56,7 @@ module Api
 
       # Drafts are only visible to their author; everyone else gets a 404.
       def set_post
-        @post = Post.includes(:user, :topic, images_attachments: :blob).find(params[:id])
+        @post = feed_includes(Post).find(params[:id])
         raise ActiveRecord::RecordNotFound unless @post.visible_to?(current_user)
       end
 
@@ -79,17 +85,6 @@ module Api
 
       def render_post(post, status = :ok)
         json_response(serialize(post, serializer: PostDetailSerializer, scope: current_user, scope_name: :current_user), status)
-      end
-
-      def serialize_feed(posts)
-        liked_ids = if current_user
-          current_user.reactions.where(kind: "like", reactionable_type: "Post", reactionable_id: posts.map(&:id))
-            .pluck(:reactionable_id).to_set
-        else
-          Set.new
-        end
-
-        serialize(posts, each_serializer: PostSerializer, scope: current_user, scope_name: :current_user, liked_ids: liked_ids)
       end
     end
   end

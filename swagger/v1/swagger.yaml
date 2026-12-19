@@ -49,6 +49,9 @@ components:
           description: Opaque; null on the last page
         per_page:
           type: integer
+        total:
+          type: integer
+          description: 'Only on search results (GET /posts?q=): how many notes match'
       required:
       - next_cursor
       - per_page
@@ -89,6 +92,58 @@ components:
             format: email
         required:
         - email
+    Profile:
+      description: A public profile with the counts shown in its header
+      allOf:
+      - "$ref": "#/components/schemas/Author"
+      - type: object
+        properties:
+          posts_count:
+            type: integer
+            description: Published notes
+          likes_count:
+            type: integer
+            description: Likes received on published notes
+        required:
+        - posts_count
+        - likes_count
+    AuthorPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Author"
+        meta:
+          "$ref": "#/components/schemas/PageMeta"
+      required:
+      - data
+      - meta
+    ProfileInput:
+      type: object
+      properties:
+        user:
+          type: object
+          description: Send only what changes
+          properties:
+            name:
+              type: string
+              example: Linh An
+            username:
+              type: string
+              example: linh.an
+              description: '3-30 chars: a-z, 0-9, _ and .'
+            bio:
+              type: string
+              nullable: true
+              maxLength: 300
+            avatar_id:
+              type: string
+              nullable: true
+              description: Upload id (signed_id) from POST /uploads; null removes
+                the avatar
+      required:
+      - user
     AuthResponse:
       type: object
       properties:
@@ -473,6 +528,74 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+    patch:
+      summary: Edit the signed-in user's profile
+      tags:
+      - Users
+      operationId: updateMe
+      security:
+      - bearer: []
+      parameters: []
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CurrentUser"
+        '422':
+          description: Invalid profile
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ValidationErrors"
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProfileInput"
+        required: true
+  "/api/v1/me/likes":
+    get:
+      summary: Notes the signed-in user liked, most recently liked first
+      tags:
+      - Users
+      operationId: listMyLikes
+      security:
+      - bearer: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: A page of notes
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '401':
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
   "/api/v1/posts/{post_id}/comments":
     parameters:
     - name: post_id
@@ -611,6 +734,13 @@ paths:
         schema:
           type: string
         description: Topic slug
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Search title and content, ignoring case and accents; every word
+          must match. Adds meta.total
       - name: feed
         in: query
         required: false
@@ -836,3 +966,109 @@ paths:
               required:
               - file
         required: true
+  "/api/v1/users":
+    get:
+      summary: Search people by name or username
+      tags:
+      - Users
+      operationId: searchUsers
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+        description: Ignores case and accents; every word must match
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: A page of people
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthorPage"
+        '400':
+          description: Missing query
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/users/{username}":
+    parameters:
+    - name: username
+      in: path
+      schema:
+        type: string
+      required: true
+    get:
+      summary: A public profile
+      tags:
+      - Users
+      operationId: getUser
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Profile"
+        '404':
+          description: Unknown username
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/users/{username}/posts":
+    parameters:
+    - name: username
+      in: path
+      schema:
+        type: string
+      required: true
+    get:
+      summary: A user's notes, newest first (their own drafts too, for the user)
+      tags:
+      - Users
+      operationId: listUserPosts
+      security:
+      - {}
+      - bearer: []
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: A page of notes
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostPage"
+        '404':
+          description: Unknown username
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
