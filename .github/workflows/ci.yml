@@ -102,3 +102,25 @@ jobs:
             echo "::error file=swagger/v1/swagger.yaml::swagger.yaml is out of date. Run bin/rails rswag:specs:swaggerize and commit it."
             exit 1
           }
+
+  # Deploys master to Render once every check above has passed.
+  # Needs the repository secret RENDER_DEPLOY_HOOK: the service's Deploy Hook URL
+  # (Render → ts-blog-api → Settings → Deploy Hook). Without it the job is skipped.
+  deploy:
+    needs: [lint, security, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: render-deploy
+      cancel-in-progress: true
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Trigger the Render deploy
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK is not set; skipping the Render deploy."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK" -o /dev/null
+          echo "Asked Render to deploy the latest master ($GITHUB_SHA)."
