@@ -112,6 +112,34 @@ Render không tự deploy khi push (`autoDeploy: false`). Job `deploy` trong
 
 Chưa có secret thì job `deploy` chỉ báo warning và bỏ qua; CI vẫn xanh.
 
+## 7. Chạy rake task trên production (thay cho SSH)
+
+Render free không có shell. Workflow **Production task** (`.github/workflows/production-task.yml`)
+chạy một task trong danh sách cố định ngay trên GitHub Actions, nối thẳng vào Neon và Supabase:
+
+| Task | Làm gì |
+|---|---|
+| `demo:seed` | Tạo user, note, like và comment demo từ `db/demo/demo.yml` (email `@example.com`, mật khẩu `DEMO_PASSWORD`). Chạy lại chỉ thêm phần còn thiếu. |
+| `demo:cleanup` | Xoá mọi tài khoản `@example.com` cùng note, ảnh, like, comment. Phải gõ `delete-demo-data` vào ô *confirm*. |
+
+Cài một lần:
+
+1. GitHub → `ts_blog_api` → **Settings → Environments → New environment** tên `production`.
+   Nên bật **Required reviewers** (chọn chính bạn) để mỗi lần chạy phải bấm duyệt.
+2. Trong environment đó, thêm **Environment secrets** với đúng giá trị đang có trên Render →
+   Environment: `DATABASE_URL`, `SECRET_KEY_BASE`, `APP_URL`, `S3_ENDPOINT`, `S3_REGION`,
+   `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, và `DEMO_PASSWORD` (mật khẩu cho
+   tài khoản demo).
+
+Chạy: **Actions → Production task → Run workflow**, chọn task. Chạy ở máy mình cũng được (đặt
+`DEMO_IMAGES_DIR` để dùng ảnh trong một thư mục, `DEMO_FILE` để dùng file YAML khác):
+
+```bash
+docker compose run --rm --env-file .env.production.local -e RAILS_ENV=production web bin/rails demo:seed
+```
+
+`.env.production.local` chứa các biến ở bước 2, chỉ nằm trên máy bạn (đã có trong `.gitignore`).
+
 ## Xử lý sự cố
 
 - **Web báo lỗi mạng / CORS**: `CORS_ORIGINS` phải trùng khớp origin trên thanh địa chỉ

@@ -1,0 +1,61 @@
+# Demo data for `bin/rails demo:seed`. Every account gets the email <username>@example.com and
+# the password in DEMO_PASSWORD. Images are https URLs (Lorem Picsum, free to use) or file names
+# under DEMO_IMAGES_DIR. Running the task again only adds what is missing.
+users:
+  - username: an.nhien
+    name: An Nhiên
+    bio: Đọc sách, cà phê sáng và mấy bé thú cưng.
+  - username: bep.nha.minh
+    name: Bếp Nhà Mình
+    bio: Món nhà nấu, công thức đơn giản cho người bận rộn.
+  - username: di.dau.do
+    name: Đi Đâu Đó
+    bio: Xách balo lên và đi, kể lại những cung đường đẹp.
+  - username: goc.lam.viec
+    name: Góc Làm Việc
+    bio: Setup bàn làm việc gọn gàng và công cụ cho dân văn phòng.
+
+posts:
+  - author: di.dau.do
+    topic: travel
+    title: Săn mây lúc 5 giờ sáng
+    content: Xuất phát lúc 4 giờ, mang áo khoác dày. Mây đẹp nhất khoảng 5 giờ 30 đến 6 giờ.
+    images:
+      - https://picsum.photos/id/1036/900/1200
+      - https://picsum.photos/id/1043/900/1200
+  - author: bep.nha.minh
+    topic: food
+    title: Sinh tố dâu sữa chua cho buổi sáng
+    content: Dâu tươi, sữa chua không đường và một chút mật ong. Năm phút là xong.
+    images:
+      - https://picsum.photos/id/1080/900/1200
+  - author: bep.nha.minh
+    topic: food
+    title: Cà phê pha tại nhà
+    content: Cà phê phin đậm, thêm kem sữa đánh bông. Uống với đá là ngon nhất.
+    images:
+      - https://picsum.photos/id/431/900/1200
+  - author: an.nhien
+    topic: books
+    title: Đọc 30 trang mỗi ngày
+    content: Luôn mang sách theo và đọc trước khi ngủ thay vì lướt điện thoại.
+    images:
+      - https://picsum.photos/id/24/900/1200
+  - author: an.nhien
+    topic: pets
+    title: Bé cún nhà mình ba tháng tuổi
+    content: Tập cho bé đi vệ sinh đúng chỗ mất khoảng hai tuần, kiên nhẫn là được.
+    images:
+      - https://picsum.photos/id/237/900/1200
+  - author: goc.lam.viec
+    topic: tech
+    title: Setup làm việc gọn gàng
+    content: Laptop, giá đỡ và bàn phím không dây. Ít dây nhợ là bàn tự gọn.
+    images:
+      - https://picsum.photos/id/180/900/1200
+
+comments:
+  - Đẹp quá, lưu lại ngay!
+  - Cảm ơn bạn chia sẻ chi tiết ghê.
+  - Mình thử rồi, hợp lắm luôn.
+  - Cuối tuần này thử liền!

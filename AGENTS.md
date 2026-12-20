@@ -55,6 +55,7 @@ and, on `master` only, deploys to Render through a Deploy Hook.
 | `spec/requests/` → `swagger/v1/swagger.yaml` | rswag specs that document the API; the TypeScript client is generated from the YAML |
 | `test/` | Minitest: `models/`, `integration/api/v1/`, fixtures |
 | `bin/render-start`, `render.yaml`, `DEPLOY.md` | Production start (`db:prepare` then Puma), Render Blueprint, free-tier setup |
+| `lib/demo_data.rb`, `lib/tasks/demo.rake`, `db/demo/` | `demo:seed` / `demo:cleanup` for demo accounts (`@example.com`); run in production through the manual "Production task" workflow (`DEPLOY.md` §7) |
 
 `API_GUIDE.md` explains the patterns with examples; `API_SETUP_EXAMPLE.md` lists every endpoint.
 
@@ -146,4 +147,5 @@ and, on `master` only, deploys to Render through a Deploy Hook.
    deploy is Live, then move the Jira issue to **Launch**.
 
 Never push to `master` directly, never force-push shared branches, and never change
-production data or secrets without the owner's explicit go-ahead.
+production data or secrets without the owner's explicit go-ahead. Production has no shell:
+one-off work there is a rake task added to the "Production task" workflow's fixed list.
