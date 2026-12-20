@@ -98,6 +98,20 @@ Render. Lưu lại, Render tự deploy lại.
 
 Mở web app, đăng ký tài khoản, đăng một note có ảnh để kiểm tra cả DB lẫn storage.
 
+## 6. Tự deploy sau khi CI pass
+
+Render không tự deploy khi push (`autoDeploy: false`). Job `deploy` trong
+`.github/workflows/ci.yml` gọi Deploy Hook của Render khi lint, security và test trên
+`master` đều pass:
+
+1. Render → `ts-blog-api` → **Settings → Deploy Hook**: copy URL (giữ bí mật).
+2. GitHub → repo `ts_blog_api` → **Settings → Secrets and variables → Actions →
+   New repository secret**: tên `RENDER_DEPLOY_HOOK`, giá trị là URL vừa copy.
+3. Render → **Settings → Build & Deploy → Auto-Deploy**: chọn **Off**, để mỗi commit
+   chỉ deploy một lần.
+
+Chưa có secret thì job `deploy` chỉ báo warning và bỏ qua; CI vẫn xanh.
+
 ## Xử lý sự cố
 
 - **Web báo lỗi mạng / CORS**: `CORS_ORIGINS` phải trùng khớp origin trên thanh địa chỉ

@@ -14,7 +14,9 @@ services:
     # Puma on $PORT. Render terminates TLS, so Thruster is not used.
     dockerCommand: ./bin/render-start
     healthCheckPath: /up
-    autoDeploy: true
+    # GitHub Actions deploys through the Deploy Hook once CI passes (see
+    # .github/workflows/ci.yml), so Render does not deploy on push by itself.
+    autoDeploy: false
     envVars:
       - key: SECRET_KEY_BASE
         generateValue: true
