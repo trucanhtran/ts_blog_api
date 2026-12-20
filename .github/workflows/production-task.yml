@@ -1,0 +1,72 @@
+name: Production task
+
+# Runs one of a fixed list of rake tasks against production (Neon + Supabase Storage), because
+# Render's free plan has no shell. Start it from Actions → "Production task" → Run workflow.
+# Secrets live in the "production" environment (Settings → Environments → production); add a
+# required reviewer there to get an approval step before every run.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task to run
+        required: true
+        type: choice
+        options:
+          - demo:seed
+          - demo:cleanup
+      confirm:
+        description: "demo:cleanup only: type delete-demo-data"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-task
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: ${{ inputs.task }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      RAILS_ENV: production
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SECRET_KEY_BASE: ${{ secrets.SECRET_KEY_BASE }}
+      APP_URL: ${{ secrets.APP_URL }}
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_REGION: ${{ secrets.S3_REGION }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+      CONFIRM: ${{ inputs.confirm }}
+      TASK: ${{ inputs.task }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Check the secrets are set
+        run: |
+          for name in DATABASE_URL SECRET_KEY_BASE S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is not set in the production environment."
+              exit 1
+            fi
+          done
+
+      # TASK is one of the choices above; it is passed through an environment variable so the
+      # input is never interpolated into the script.
+      - name: Run the task
+        run: bin/rails "$TASK"
