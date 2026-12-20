@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+    <marker id="i" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/></marker>
+  </defs>
+  <rect width="1400" height="900" fill="#ffffff"/>
+  <text x="30" y="44" font-size="26" font-weight="700" fill="#0f172a">Today Story — System architecture</text>
+  <text x="1370" y="44" font-size="14" fill="#64748b" text-anchor="end">Free tier · updated 2026-12-20</text>
+
+  <!-- Regions -->
+  <rect x="20" y="70" width="1360" height="500" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 5"/>
+  <text x="40" y="96" font-size="14" font-weight="700" fill="#64748b" letter-spacing="1">PRODUCTION (RUNTIME)</text>
+  <rect x="20" y="600" width="1360" height="280" rx="14" fill="#faf5ff" stroke="#d8b4fe" stroke-dasharray="6 5"/>
+  <text x="40" y="626" font-size="14" font-weight="700" fill="#7c3aed" letter-spacing="1">DELIVERY (CI/CD)</text>
+
+  <!-- User -->
+  <rect x="50" y="240" width="180" height="130" rx="12" fill="#fff" stroke="#334155" stroke-width="2"/>
+  <text x="140" y="290" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">User</text>
+  <text x="140" y="314" font-size="14" text-anchor="middle" fill="#475569">Web browser</text>
+  <text x="140" y="336" font-size="13" text-anchor="middle" fill="#64748b">desktop / mobile</text>
+
+  <!-- Vercel -->
+  <rect x="330" y="110" width="300" height="150" rx="12" fill="#fff" stroke="#111827" stroke-width="2"/>
+  <rect x="330" y="110" width="300" height="34" rx="12" fill="#111827"/><rect x="330" y="130" width="300" height="14" fill="#111827"/>
+  <text x="480" y="133" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Vercel · Web app</text>
+  <text x="480" y="172" font-size="14" text-anchor="middle" fill="#0f172a">Next.js (output: standalone)</text>
+  <text x="480" y="196" font-size="13" text-anchor="middle" fill="#475569">ts-blog-fe.vercel.app</text>
+  <text x="480" y="220" font-size="13" text-anchor="middle" fill="#475569">TypeScript client generated</text>
+  <text x="480" y="240" font-size="13" text-anchor="middle" fill="#475569">from the API's OpenAPI spec</text>
+
+  <!-- Render -->
+  <rect x="720" y="250" width="300" height="190" rx="12" fill="#fff" stroke="#6d28d9" stroke-width="2"/>
+  <rect x="720" y="250" width="300" height="34" rx="12" fill="#6d28d9"/><rect x="720" y="270" width="300" height="14" fill="#6d28d9"/>
+  <text x="870" y="273" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Render · API (Singapore)</text>
+  <text x="870" y="312" font-size="14" text-anchor="middle" fill="#0f172a">Rails 8.1 API · Ruby 4.0 · Puma</text>
+  <text x="870" y="336" font-size="13" text-anchor="middle" fill="#475569">Docker · Free web service</text>
+  <text x="870" y="358" font-size="13" text-anchor="middle" fill="#475569">Start: db:prepare → rails server</text>
+  <text x="870" y="380" font-size="13" text-anchor="middle" fill="#475569">Active Storage + libvips</text>
+  <text x="870" y="402" font-size="13" text-anchor="middle" fill="#475569">ts-blog-api.onrender.com/api/v1</text>
+  <text x="870" y="426" font-size="12" font-style="italic" text-anchor="middle" fill="#94a3b8">Sleeps after 15 min idle (~50 s cold start)</text>
+
+  <!-- Neon -->
+  <rect x="1090" y="110" width="260" height="130" rx="12" fill="#fff" stroke="#059669" stroke-width="2"/>
+  <rect x="1090" y="110" width="260" height="34" rx="12" fill="#059669"/><rect x="1090" y="130" width="260" height="14" fill="#059669"/>
+  <text x="1220" y="133" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Neon · Database</text>
+  <text x="1220" y="172" font-size="14" text-anchor="middle" fill="#0f172a">PostgreSQL 18 (serverless)</text>
+  <text x="1220" y="196" font-size="13" text-anchor="middle" fill="#475569">Users, notes, likes, comments</text>
+  <text x="1220" y="218" font-size="13" text-anchor="middle" fill="#475569">unaccent search</text>
+
+  <!-- Supabase -->
+  <rect x="1090" y="400" width="260" height="130" rx="12" fill="#fff" stroke="#0d9488" stroke-width="2"/>
+  <rect x="1090" y="400" width="260" height="34" rx="12" fill="#0d9488"/><rect x="1090" y="420" width="260" height="14" fill="#0d9488"/>
+  <text x="1220" y="423" font-size="16" font-weight="700" text-anchor="middle" fill="#fff">Supabase · Storage</text>
+  <text x="1220" y="462" font-size="14" text-anchor="middle" fill="#0f172a">S3-compatible API</text>
+  <text x="1220" y="486" font-size="13" text-anchor="middle" fill="#475569">Region ap-southeast-1</text>
+  <text x="1220" y="508" font-size="13" text-anchor="middle" fill="#475569">Note images and variants</text>
+
+  <!-- Runtime arrows -->
+  <path d="M230,265 L326,205" stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="60" y="210" font-size="13" fill="#334155">1. Load pages</text>
+  <text x="60" y="228" font-size="12" fill="#64748b">HTML / JS</text>
+
+  <path d="M230,320 L716,320" stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="520" y="308" font-size="13" fill="#334155">2. JSON REST /api/v1</text>
+  <text x="520" y="340" font-size="12" fill="#64748b">Bearer token · CORS</text>
+
+  <path d="M1020,290 L1086,200" stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="1012" y="232" font-size="12" fill="#334155" text-anchor="end">SQL over TLS</text>
+
+  <path d="M1020,400 L1086,450" stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <text x="1030" y="470" font-size="12" fill="#334155">S3 API</text>
+
+  <path d="M140,370 L140,548 L1220,548 L1220,534" stroke="#0d9488" stroke-width="2" stroke-dasharray="7 5" fill="none" marker-end="url(#i)"/>
+  <text x="152" y="540" font-size="13" fill="#0d9488">3. Images via signed URL</text>
+  <text x="496" y="540" font-size="12" fill="#0d9488">API redirects → browser downloads from Supabase</text>
+
+  <!-- Delivery: FE -->
+  <rect x="330" y="680" width="300" height="110" rx="12" fill="#fff" stroke="#24292f" stroke-width="2"/>
+  <text x="480" y="716" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a">GitHub</text>
+  <text x="480" y="740" font-size="14" text-anchor="middle" fill="#0f172a">trucanhtran/ts_blog_fe</text>
+  <text x="480" y="764" font-size="13" text-anchor="middle" fill="#475569">branch master</text>
+  <path d="M480,680 L480,264" stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#d)"/>
+  <rect x="488" y="585" width="188" height="40" rx="6" fill="#faf5ff"/>
+  <text x="496" y="601" font-size="12" fill="#7c3aed">Vercel Git integration:</text>
+  <text x="496" y="617" font-size="12" fill="#7c3aed">push to master → build, deploy</text>
+
+  <!-- Delivery: API -->
+  <rect x="1080" y="690" width="270" height="110" rx="12" fill="#fff" stroke="#24292f" stroke-width="2"/>
+  <text x="1215" y="726" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a">GitHub</text>
+  <text x="1215" y="750" font-size="14" text-anchor="middle" fill="#0f172a">trucanhtran/ts_blog_api</text>
+  <text x="1215" y="774" font-size="13" text-anchor="middle" fill="#475569">push / pull request to master</text>
+
+  <rect x="720" y="660" width="300" height="190" rx="12" fill="#fff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="870" y="692" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a">GitHub Actions · CI</text>
+  <text x="740" y="722" font-size="13" fill="#334155">lint: RuboCop</text>
+  <text x="740" y="744" font-size="13" fill="#334155">security: Brakeman, bundler-audit</text>
+  <text x="740" y="766" font-size="13" fill="#334155">test: Rails tests, rswag specs,</text>
+  <text x="740" y="784" font-size="13" fill="#334155">      swagger.yaml up to date</text>
+  <text x="740" y="812" font-size="13" font-weight="700" fill="#7c3aed">deploy (master only, after all pass):</text>
+  <text x="740" y="832" font-size="13" fill="#7c3aed">POST Render Deploy Hook</text>
+  <path d="M1080,745 L1024,745" stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)"/>
+  <path d="M870,660 L870,444" stroke="#7c3aed" stroke-width="2" fill="none" marker-end="url(#d)"/>
+  <rect x="878" y="585" width="170" height="40" rx="6" fill="#faf5ff"/>
+  <text x="886" y="601" font-size="12" fill="#7c3aed">Deploy Hook (secret</text>
+  <text x="886" y="617" font-size="12" fill="#7c3aed">RENDER_DEPLOY_HOOK)</text>
+
+  <!-- Legend -->
+  <g font-size="12" fill="#475569">
+    <line x1="50" y1="690" x2="90" y2="690" stroke="#334155" stroke-width="2"/><text x="100" y="694">Request at runtime</text>
+    <line x1="50" y1="716" x2="90" y2="716" stroke="#0d9488" stroke-width="2" stroke-dasharray="7 5"/><text x="100" y="720">Direct image download</text>
+    <line x1="50" y1="742" x2="90" y2="742" stroke="#7c3aed" stroke-width="2"/><text x="100" y="746">Deployment</text>
+    <text x="50" y="790">The OpenAPI spec (rswag) in ts_blog_api</text>
+    <text x="50" y="808">generates the TypeScript client in ts_blog_fe.</text>
+    <text x="50" y="836">Tasks are tracked in Jira (project TS).</text>
+  </g>
+</svg>
